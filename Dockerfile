@@ -1,4 +1,4 @@
-FROM jlesage/baseimage-gui:alpine-3.24-v4.14.0
+FROM jlesage/baseimage-gui:alpine-3.24-v4.15.1
 
 ENV MEGABASTERD_VERSION="8.61"
 ENV DOWNLOAD_URL="https://github.com/tonikelope/megabasterd/releases/download/v${MEGABASTERD_VERSION}/MegaBasterd_${MEGABASTERD_VERSION}.jar"
