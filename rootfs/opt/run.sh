@@ -51,6 +51,11 @@ done
 websockify --web /usr/share/novnc 5800 localhost:5900 &
 web=$!
 
+# Remove stale locks from a previous container instance (upstream does the
+# same; a leftover desktop.lock makes the app exit immediately)
+profile="$HOME/.local/share/MegaBasterd/MegaBasterd 2"
+rm -f -- "$profile/desktop.lock" "$profile/smartproxy.sqlite3.lock" "$profile/transfer-history.sqlite3.lock"
+
 /opt/app/bin/megabasterd2 &
 app=$!
 trap 'kill -TERM "$app" 2>/dev/null || true; wait "$app" 2>/dev/null || true; exit 0' TERM INT
