@@ -1,0 +1,11 @@
+version: '3'
+services:
+  megabasterd:
+    image: mietzen/megabasterd:latest
+    container_name: megabasterd
+    restart: unless-stopped
+    ports:
+      - 5800:5800
+    volumes:
+      - ./config:/config
+      - ./output:/output
