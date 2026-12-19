@@ -16,19 +16,9 @@ fi
 # One-time export of a legacy Java MegaBasterd profile (if present)
 /opt/migrate-legacy.sh || true
 
-# Web login password (KasmVNC HTTP Basic auth, user "mb2" -> browser login
-# dialog; the noVNC UI has no in-page password field). Stored without a
-# trailing newline so copy-paste from the file cannot break the login.
-if [[ -z ${WEB_PASSWORD:-} ]]; then
-    if [[ ! -s /config/web_password ]]; then
-        openssl rand -hex 16 | tr -d '\n' > /config/web_password
-        chmod 600 /config/web_password
-    fi
-    WEB_PASSWORD=$(cat /config/web_password)
-fi
-[[ ${#WEB_PASSWORD} -ge 16 && "$WEB_PASSWORD" != *$'\n'* ]] || { echo "Invalid WEB_PASSWORD (need >= 16 chars, single line)" >&2; exit 1; }
-printf '%s\n%s\n' "$WEB_PASSWORD" "$WEB_PASSWORD" | kasmvncpasswd -u mb2 -wo "$XDG_RUNTIME_DIR/passwd"
-unset WEB_PASSWORD
+# No web/VNC auth: the UI is only reachable via internal DNS + caddy on the
+# LAN, same exposure as the old jlesage image. (KasmVNC's noVNC UI has no
+# in-page password field, so Basic auth was the only alternative.)
 
 # gnome-keyring unlock password (credential store for MB2 accounts)
 if [[ -z ${KEYRING_PASSWORD:-} ]]; then
@@ -43,10 +33,11 @@ printf '%s' "$KEYRING_PASSWORD" | gnome-keyring-daemon --unlock --components=sec
 gnome-keyring-daemon --start --components=secrets --control-directory="$XDG_RUNTIME_DIR/keyring" >/dev/null
 unset KEYRING_PASSWORD
 
-# VNC server + web UI on port 5800 (what caddy/healthcheck already point at)
+# VNC server + web UI on port 5800 (what caddy/healthcheck already point at).
+# Auth fully disabled: SecurityTypes None + DisableBasicAuth, no password file.
 Xvnc :1 -interface 0.0.0.0 -publicIP 127.0.0.1 -geometry 1440x900 -depth 24 \
   -websocketPort 5800 -httpd /usr/share/kasmvnc/www -SecurityTypes None \
-  -KasmPasswordFile "$XDG_RUNTIME_DIR/passwd" -nolisten tcp &
+  -DisableBasicAuth 1 -nolisten tcp &
 server=$!
 for i in {1..100}; do
     kill -0 "$server" 2>/dev/null || break
