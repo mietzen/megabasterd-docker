@@ -39,6 +39,9 @@ RUN case "$TARGETARCH" in \
 
 COPY rootfs/ /
 
+# jlesage cont-init.d scripts and startapp.sh must be executable
+RUN chmod +x /startapp.sh /etc/cont-init.d/*
+
 RUN set-cont-env APP_NAME MegaBasterd2 && \
     set-cont-env DOCKER_IMAGE_VERSION ${MB2_VERSION} && \
     set-cont-env APP_VERSION ${MB2_VERSION} && \
