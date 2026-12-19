@@ -12,28 +12,54 @@ mkdir -p /config/logs
 #   links.txt        one MEGA link per line   -> paste into New download / watch folder
 #   old-settings.txt key=value dump            -> manual reference (MB2 settings schema differs)
 # The old profile itself is left untouched.
-newprofile="/config/.local/share/MegaBasterd/MegaBasterd 2"
-if [ ! -d "$newprofile" ]; then
-    olddb=$(ls -d /config/MegaBasterd/.megabasterd*/megabasterd.db 2>/dev/null | sort -V | tail -1 || true)
-    if [ -n "$olddb" ]; then
-        outdir=/config/megabasterd2-import
-        mkdir -p "$outdir"
-        chmod 700 "$outdir"
-        sqlite3 "$olddb" "SELECT email || '#' || password FROM mega_accounts WHERE password IS NOT NULL AND password <> '';" > "$outdir/accounts.txt" 2>/dev/null || true
-        sqlite3 "$olddb" "SELECT url FROM downloads WHERE url IS NOT NULL AND url <> '';" > "$outdir/links.txt" 2>/dev/null || true
-        sqlite3 "$olddb" "SELECT key || '=' || value FROM settings;" > "$outdir/old-settings.txt" 2>/dev/null || true
-        cat > "$outdir/README.txt" <<'EOF'
+# The jlesage base sets XDG_DATA_HOME=/config/xdg/data, so the MB2 profile
+# lives at /config/xdg/data/MegaBasterd/MegaBasterd 2 (not /config/.local/share).
+# The marker lives OUTSIDE the import dir so that deleting /config/megabasterd2-import
+# (as the README instructs) is final and does not resurrect plaintext credentials.
+marker=/config/.megabasterd2-migration-done
+if [ ! -e "$marker" ]; then
+    newprofile="${XDG_DATA_HOME:-/config/xdg/data}/MegaBasterd/MegaBasterd 2"
+    [ -d "$newprofile" ] || newprofile=/config/.local/share/MegaBasterd/MegaBasterd\ 2
+    if [ ! -d "$newprofile" ]; then
+        olddb=$(ls -d /config/MegaBasterd/.megabasterd*/megabasterd.db 2>/dev/null | sort -V | tail -1 || true)
+        if [ -n "$olddb" ]; then
+            outdir=/config/megabasterd2-import
+            mkdir -p "$outdir"
+            chmod 700 "$outdir"
+            if sqlite3 "$olddb" "SELECT email || '#' || password FROM mega_accounts WHERE password IS NOT NULL AND password <> '';" > "$outdir/accounts.txt" 2>/tmp/mb2-export-err; then
+                :
+            else
+                echo "WARNING: accounts export failed: $(cat /tmp/mb2-export-err)" >&2
+            fi
+            if sqlite3 "$olddb" "SELECT url FROM downloads WHERE url IS NOT NULL AND url <> '';" > "$outdir/links.txt" 2>/tmp/mb2-export-err; then
+                :
+            else
+                echo "WARNING: links export failed: $(cat /tmp/mb2-export-err)" >&2
+            fi
+            if sqlite3 "$olddb" "SELECT key || '=' || value FROM settings;" > "$outdir/old-settings.txt" 2>/tmp/mb2-export-err; then
+                :
+            else
+                echo "WARNING: settings export failed: $(cat /tmp/mb2-export-err)" >&2
+            fi
+            if [ -s "$outdir/accounts.txt" ] || [ -s "$outdir/links.txt" ]; then
+                echo "NOTE: accounts stored with a master password (AES-only, empty password column) are NOT exported; re-add them manually." >&2
+            fi
+            cat > "$outdir/README.txt" <<'EOF'
 Exported from the legacy Java MegaBasterd sqlite db (left untouched).
 MegaBasterd2 cannot import that db directly. To migrate:
-  1. accounts.txt  -> MegaDoctor -> Import accounts (pick the file; edit before confirming)
+  1. accounts.txt  -> MegaDoctor -> Import accounts (pick the file; edit before confirming).
+     Passwords containing '#' need manual fixing (separator is '#').
   2. links.txt     -> paste into "New download", or drop into a folder watched
                       via Settings -> Downloads -> "Watch a folder for TXT files"
   3. old-settings.txt -> reference only; MB2's settings schema differs, reconfigure in Settings.
+Not exported: queued downloads, ELC accounts, uploads, proxy settings.
 Delete this folder once the import is done.
 EOF
-        chmod 600 "$outdir"/*
-        take-ownership --not-recursive "$outdir"
-        echo "Legacy MegaBasterd data exported to $outdir (accounts.txt, links.txt, old-settings.txt)"
+            chmod 600 "$outdir"/*
+            take-ownership --not-recursive "$outdir"
+            touch "$marker"
+            echo "Legacy MegaBasterd data exported to $outdir (accounts.txt, links.txt, old-settings.txt)"
+        fi
     fi
 fi
 

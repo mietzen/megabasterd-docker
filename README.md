@@ -31,19 +31,19 @@ services:
       - ./output:/output
 ```
 
-Run with: `docker compose up`. Then open `http://<host>:5800/` — the full noVNC UI with sidebar loads directly, no login (only reachable via internal DNS + caddy on the LAN). The desktop appears in the browser. Downloads default to `/output` (set in MB2 Settings).
+Run with: `docker compose up`. Then open `http://<host>:5800/` — the full noVNC UI with sidebar loads directly, no login (only reachable via internal DNS + caddy on the LAN). The desktop appears in the browser. Downloads default to `/output` (pinned via `XDG_DOWNLOAD_DIR` in `/config/xdg/config/user-dirs.dirs` on first start).
 
 ## Volumes
 
-- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy) and `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings).
+- `/config` — the whole MB2 profile. The jlesage base redirects XDG dirs, so inside the container the profile actually lives at `/config/xdg/data/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy) and `/config/xdg/config/MegaBasterd/MegaBasterd 2.conf` (settings). Back up all of `/config`.
 - `/output` — default download destination.
 
 ## Migrating from the legacy Java MegaBasterd (8.x)
 
 MB2 cannot read the old `megabasterd.db` sqlite file directly. On first start, if an old profile (`/config/MegaBasterd/.megabasterd*/megabasterd.db`) is found and no MB2 profile exists yet, the container exports to `/config/megabasterd2-import/`:
 
-- `accounts.txt` — `email#password` per line → import via **MegaDoctor → Import accounts**
+- `accounts.txt` — `email#password` per line → import via **MegaDoctor → Import accounts** (passwords containing `#` need manual fixing; accounts stored AES-only via a master password are not exported)
 - `links.txt` — saved download links, one per line → paste into **New download** or use the TXT watch folder (Settings → Downloads)
 - `old-settings.txt` — raw `key=value` dump for reference; MB2's settings schema differs, so reconfigure in Settings
 
-The old profile is left untouched. Delete the import folder when done.
+The old profile is left untouched. The export runs once (marker: `/config/.megabasterd2-migration-done`); delete the import folder when done — it contains plaintext credentials.
