@@ -15,6 +15,8 @@ RUN add-pkg \
     sqlite3 \
     libgl1 libopengl0 libegl1 libxkbcommon0 libxkbcommon-x11-0 \
     libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
+    libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-image0 libxcb-sync1 \
+    libxcb-render0 libxcb-shm0 libxcb-xkb1 libx11-xcb1 \
     libgtk-3-0t64 libglib2.0-0 libsecret-1-0 \
     dbus-x11 gnome-keyring \
     fonts-dejavu-core unzip curl ca-certificates
