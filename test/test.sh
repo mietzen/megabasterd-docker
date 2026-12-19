@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
-# Smoke test: container starts, noVNC web UI answers on 5800, MB2 process runs.
+# Smoke test: container starts, noVNC web UI answers on 5800, MB2 process runs,
+# verified via InSpec against the running container.
 set -xe
+
+SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 IMAGE="${DOCKER_USER}/megabasterd:${VERSION}-${ARCH}-${BUILD_NR}"
 
+cleanup() {
+  docker container stop megabasterd >/dev/null 2>&1 || true
+  docker container rm -f megabasterd >/dev/null 2>&1 || true
+  docker volume rm megabasterd-test-config megabasterd-test-output >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+echo "Setup"
 docker run -d --rm \
     --name megabasterd \
     --platform "${PLATFORM}" \
@@ -11,20 +22,21 @@ docker run -d --rm \
     -v megabasterd-test-output:/output \
     "${IMAGE}"
 
-# Wait for the app to come up
-sleep 20
+# Tools needed by the InSpec controls (ubuntu base: apt, not apk)
+docker exec -u 0 megabasterd apt-get update -qq
+docker exec -u 0 megabasterd apt-get install -y -qq net-tools procps >/dev/null
 
-echo "== web UI answers on 5800 =="
-docker exec megabasterd wget -q -O /dev/null http://localhost:5800/
+# Wait for the app to come up (jlesage init is heavy: nginx, fontconfig, Xvnc)
+for i in $(seq 1 30); do
+  if docker exec megabasterd wget -q -O /dev/null http://localhost:5800/ 2>/dev/null \
+     && docker exec megabasterd pgrep -f /opt/app/bin/megabasterd2 >/dev/null 2>&1; then
+    break
+  fi
+  sleep 5
+done
 
-echo "== megabasterd2 process running =="
-docker exec megabasterd pgrep -f /opt/app/bin/megabasterd2
+echo "Test"
+inspec exec "${SCRIPT_DIR}/integration" -t docker://megabasterd
 
-echo "== app binary present =="
-docker exec megabasterd test -x /opt/app/bin/megabasterd2
-
-echo "== logs =="
+echo "Logs"
 docker logs megabasterd | tail -20
-
-docker container stop megabasterd
-docker volume rm megabasterd-test-config megabasterd-test-output

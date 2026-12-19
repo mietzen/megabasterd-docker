@@ -1,0 +1,8 @@
+name: integration-test
+title: Integration Test
+maintainer: Nils Stein
+license: Apache-2.0
+summary: Integration test of MegaBasterd2 Docker
+version: 0.2.0
+supports:
+  - platform-name: ubuntu
