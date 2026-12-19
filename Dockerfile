@@ -19,7 +19,7 @@ RUN add-pkg \
     libxcb-render0 libxcb-shm0 libxcb-xkb1 libx11-xcb1 \
     libgtk-3-0t64 libglib2.0-0 libsecret-1-0 \
     dbus-x11 gnome-keyring \
-    fonts-dejavu-core unzip curl ca-certificates
+    fonts-dejavu-core unzip curl wget ca-certificates
 
 RUN install_app_icon.sh ${APP_ICON}
 
