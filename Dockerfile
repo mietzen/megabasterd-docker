@@ -7,7 +7,7 @@ ARG MB2_VERSION=1.0.20
 ARG MB2_SHA256_AMD64=36af793bcf2af90e333da441be219e8b66b55a5186f15ac6314f16d1d7044707
 ARG MB2_SHA256_ARM64=11f6c3b3a2052c15522f57b5955fd0395b698b21291fd267dfb43f9fd4a6b97b
 
-ENV APP_ICON="https://raw.githubusercontent.com/tonikelope/megabasterd/master/src/main/resources/images/pica_roja_big.png"
+ENV APP_ICON="https://raw.githubusercontent.com/tonikelope/megabasterd/master/src/ui/assets/about/mbasterd_logo_nuevo.png"
 
 # Qt/GL runtime deps for the MB2 binary (the glibc ubuntu base runs it natively;
 # the alpine variant cannot - gcompat lacks __libc_single_threaded)
