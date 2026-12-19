@@ -1,0 +1,39 @@
+#!/bin/bash
+# One-time migration helper from the legacy Java MegaBasterd (8.x) profile.
+# MB2 cannot read the old sqlite db directly, so export what it CAN import:
+#   accounts.txt     email#password per line -> MegaDoctor -> Import accounts
+#   links.txt        one MEGA link per line   -> paste into New download / watch folder
+#   old-settings.txt key=value dump            -> manual reference (MB2 settings schema differs)
+# The old profile itself is left untouched.
+set -euo pipefail
+export HOME=/config
+
+newprofile="$HOME/.local/share/MegaBasterd/MegaBasterd 2"
+[[ -d $newprofile ]] && exit 0   # MB2 profile already initialized
+
+olddb=$(ls -d /config/MegaBasterd/.megabasterd*/megabasterd.db 2>/dev/null | sort -V | tail -1 || true)
+[[ -n $olddb ]] || exit 0         # no legacy profile present
+
+outdir=/config/megabasterd2-import
+mkdir -p "$outdir"
+chmod 700 "$outdir"
+
+sqlite3 "$olddb" "SELECT email || '#' || password FROM mega_accounts WHERE password IS NOT NULL AND password <> '';" \
+    > "$outdir/accounts.txt" 2>/dev/null || true
+sqlite3 "$olddb" "SELECT url FROM downloads WHERE url IS NOT NULL AND url <> '';" \
+    > "$outdir/links.txt" 2>/dev/null || true
+sqlite3 "$olddb" "SELECT key || '=' || value FROM settings;" \
+    > "$outdir/old-settings.txt" 2>/dev/null || true
+chmod 600 "$outdir"/*
+
+cat > "$outdir/README.txt" <<'EOF'
+Exported from the legacy Java MegaBasterd sqlite db (left untouched).
+MegaBasterd2 cannot import that db directly. To migrate:
+  1. accounts.txt  -> MegaDoctor -> Import accounts (pick the file; edit before confirming)
+  2. links.txt     -> paste into "New download", or drop into a folder watched
+                      via Settings -> Downloads -> "Watch a folder for TXT files"
+  3. old-settings.txt -> reference only; MB2's settings schema differs, reconfigure in Settings.
+Delete this folder once the import is done.
+EOF
+
+echo "Legacy MegaBasterd data exported to $outdir (accounts.txt, links.txt, old-settings.txt)"
