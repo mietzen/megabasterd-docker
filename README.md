@@ -24,7 +24,6 @@ services:
     environment:
       - TZ=Europe/Berlin
       # Optional: set explicit passwords instead of the generated files in /config
-      # - WEB_PASSWORD=...      (KasmVNC web login, user "mb2", min 16 chars)
       # - KEYRING_PASSWORD=...  (gnome-keyring unlock for saved account credentials)
       # Optional: match the container user to host uid/gid so volume files keep ownership
       # - USER_ID=1000
@@ -34,11 +33,11 @@ services:
       - ./output:/output
 ```
 
-Run with: `docker compose up`. Then open `http://<host>:5800/` — the browser asks for login (HTTP Basic): user **mb2**, password = `WEB_PASSWORD` or the generated `/config/web_password` inside the volume (no trailing newline, safe to copy). Downloads default to `/output`.
+Run with: `docker compose up`. Then open `http://<host>:5800/` — no login, the desktop loads directly (auth is disabled; only reachable via internal DNS + caddy on the LAN). Downloads default to `/output`.
 
 ## Volumes
 
-- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy), `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings), plus generated `web_password` / `keyring_password` if the env vars are not set.
+- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy), `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings), plus the generated `keyring_password` if `KEYRING_PASSWORD` is not set.
 - `/output` — default download destination.
 
 ## Migrating from the legacy Java MegaBasterd (8.x)
