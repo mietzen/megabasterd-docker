@@ -1,4 +1,7 @@
-FROM jlesage/baseimage-gui:ubuntu-26.04-v4.15.3
+FROM jlesage/baseimage-gui:ubuntu-24.04-v4.15.3
+# ubuntu-24.04 (not 26.04): upstream's own MB2 docker image targets 24.04 and the
+# MB2 binary links against its system sonames (libicu74, libsodium23, ...),
+# which 26.04 no longer ships.
 
 ARG TARGETARCH
 ARG MB2_VERSION=1.0.23
@@ -10,9 +13,14 @@ ARG MB2_SHA256_ARM64=556f6ec56bbbb01d9055a6685108a2c2530fa8fb11d5c09bc3b8e95532e
 ENV APP_ICON="https://raw.githubusercontent.com/tonikelope/megabasterd/master/src/ui/assets/about/mbasterd_logo_nuevo.png"
 
 # Qt/GL runtime deps for the MB2 binary (the glibc ubuntu base runs it natively;
-# the alpine variant cannot - gcompat lacks __libc_single_threaded)
+# the alpine variant cannot - gcompat lacks __libc_single_threaded).
+# libsodium23/libcrypto++8t64/libuv1t64/libicu74/libpulse0/libasound2t64 are the
+# system sonames the MB2 binary (and its bundled ffmpeg) link against on ubuntu
+# 24.04 - same set as upstream's own Dockerfile. The amd64 zip bundles some of
+# them, the arm64 zip does not, so install them for both arches.
 RUN add-pkg \
     sqlite3 \
+    libsodium23 libcrypto++8t64 libuv1t64 libicu74 libpulse0 libasound2t64 \
     libgl1 libopengl0 libegl1 libxkbcommon0 libxkbcommon-x11-0 \
     libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
     libxcb-shape0 libxcb-randr0 libxcb-xfixes0 libxcb-image0 libxcb-sync1 \

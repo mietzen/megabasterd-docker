@@ -1,6 +1,6 @@
 # Containerized MegaBasterd2
 
-A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java) — on [jlesage/docker-baseimage-gui](https://github.com/jlesage/docker-baseimage-gui) `ubuntu-26.04` (glibc; the alpine variant cannot run the glibc-built MB2 binary). Same UX as the old image: full noVNC web UI with sidebar on port 5800, no login.
+A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java) — on [jlesage/docker-baseimage-gui](https://github.com/jlesage/docker-baseimage-gui) `ubuntu-24.04` (glibc; the alpine variant cannot run the glibc-built MB2 binary. 24.04 because the MB2 binary links against 24.04's system sonames — libicu74, libsodium23, ... — which 26.04 no longer ships). Same UX as the old image: full noVNC web UI with sidebar on port 5800, no login.
 
 This repo has active CI/CD, updates are fully automatically build, tested, merged and released as mutli arch image.
 
