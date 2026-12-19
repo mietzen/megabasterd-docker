@@ -5,8 +5,9 @@ set -euo pipefail
 umask 077
 
 if [[ -n ${USER_ID:-} && -n ${GROUP_ID:-} ]]; then
-    groupmod -g "$GROUP_ID" mb2 2>/dev/null || true
-    usermod -u "$USER_ID" -g "$GROUP_ID" mb2
+    # -o: allow ids already used by another user/group in the image
+    groupmod -o -g "$GROUP_ID" mb2 2>/dev/null || groupadd -o -g "$GROUP_ID" mb2
+    usermod -o -u "$USER_ID" -g "$GROUP_ID" mb2
     chown -R mb2:mb2 /config /output
 fi
 mkdir -p /config /output
