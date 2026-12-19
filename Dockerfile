@@ -6,20 +6,32 @@ ARG MB2_VERSION=1.0.20
 # Refreshed automatically by .github/workflows/auto-update.yml.
 ARG MB2_SHA256_AMD64=36af793bcf2af90e333da441be219e8b66b55a5186f15ac6314f16d1d7044707
 ARG MB2_SHA256_ARM64=11f6c3b3a2052c15522f57b5955fd0395b698b21291fd267dfb43f9fd4a6b97b
+# noVNC web client (the deb package is missing package.json and breaks module
+# loading; use the pinned upstream source tarball instead)
+ARG NOVNC_VERSION=1.7.0
+ARG NOVNC_SHA256=b1003a11b6e6e8d8f7f5e5586daae7f8ca651d8aee0aa155ff9ac841c48f52c6
 
 # Classic Xvnc + noVNC + websockify stack (same UX as the old jlesage/baseimage-gui
 # image: open the URL, desktop appears, no login) on glibc Ubuntu, because the
 # MB2 binary is a glibc build and does not run on alpine/musl (gcompat lacks
 # __libc_single_threaded).
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      tigervnc-standalone-server novnc websockify openbox \
+      tigervnc-standalone-server websockify openbox \
       libgl1 libopengl0 libegl1 libxkbcommon0 libxkbcommon-x11-0 \
       libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
       libgtk-3-0t64 libglib2.0-bin libsecret-1-0 libsqlite3-0 dbus-x11 gnome-keyring \
       fonts-dejavu-core tzdata ca-certificates curl wget unzip openssl sqlite3 procps x11-utils \
- && rm -rf /var/lib/apt/lists/* \
- # noVNC's main page is vnc.html; serve it at / like the old jlesage image did
- && ln -sf vnc_auto.html /usr/share/novnc/index.html
+ && rm -rf /var/lib/apt/lists/*
+
+# noVNC web client, pinned; vnc_lite.html auto-connects on load - serve it at /
+# like the old jlesage image did
+RUN curl -fsSL -o /tmp/novnc.tar.gz \
+      "https://github.com/novnc/noVNC/archive/refs/tags/v${NOVNC_VERSION}.tar.gz" \
+ && echo "$NOVNC_SHA256  /tmp/novnc.tar.gz" | sha256sum -c - \
+ && mkdir -p /usr/share/novnc \
+ && tar xzf /tmp/novnc.tar.gz -C /usr/share/novnc --strip-components=1 \
+ && rm /tmp/novnc.tar.gz \
+ && ln -sf vnc_lite.html /usr/share/novnc/index.html
 
 # MegaBasterd2 app package (C++/Qt rewrite, no Java). Zip is downloaded per arch,
 # verified against the pinned SHA-256, and the ELF machine type is checked so a
