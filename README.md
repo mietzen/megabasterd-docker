@@ -1,6 +1,6 @@
 # Containerized MegaBasterd2
 
-A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java) — running on `ubuntu:24.04` with [KasmVNC](https://github.com/kasmtech/KasmVNC) for browser access. The old `jlesage/docker-baseimage-gui` X11VNC base image is no longer used; a VNC server is still needed because MB2 is a desktop app, and KasmVNC provides it with built-in password auth on the same port (5800).
+A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java). Same UX as the old `jlesage/baseimage-gui` image: **Xvnc + noVNC via websockify on port 5800, no login** — open the URL and the desktop is there. Runs on `ubuntu:24.04` (not alpine/jlesage) because the MB2 binary is a glibc build and does not run on musl (gcompat lacks `__libc_single_threaded`).
 
 This repo has active CI/CD, updates are fully automatically build, tested, merged and released as mutli arch image.
 
@@ -33,7 +33,7 @@ services:
       - ./output:/output
 ```
 
-Run with: `docker compose up`. Then open `http://<host>:5800/` — no login, the desktop loads directly (auth is disabled; only reachable via internal DNS + caddy on the LAN). Downloads default to `/output`.
+Run with: `docker compose up`. Then open `http://<host>:5800/` — no login, the noVNC desktop loads directly (only reachable via internal DNS + caddy on the LAN). Downloads default to `/output`.
 
 ## Volumes
 
