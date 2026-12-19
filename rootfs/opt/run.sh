@@ -57,7 +57,7 @@ unset KEYRING_PASSWORD
 # Web UI is served without HTTP auth; the VNC session itself requires the password.
 Xvnc :1 -interface 0.0.0.0 -publicIP 127.0.0.1 -geometry 1440x900 -depth 24 \
   -websocketPort 5800 -httpd /usr/share/kasmvnc/www -SecurityTypes VncAuth \
-  -rfbauth "$XDG_RUNTIME_DIR/vncpasswd" -nolisten tcp &
+  -rfbauth "$XDG_RUNTIME_DIR/vncpasswd" -DisableBasicAuth 1 -nolisten tcp &
 server=$!
 for i in {1..100}; do
     kill -0 "$server" 2>/dev/null || break
