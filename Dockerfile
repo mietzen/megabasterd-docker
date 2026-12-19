@@ -19,7 +19,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
       fonts-dejavu-core tzdata ca-certificates curl wget unzip openssl sqlite3 procps x11-utils \
  && rm -rf /var/lib/apt/lists/* \
  # noVNC's main page is vnc.html; serve it at / like the old jlesage image did
- && ln -sf vnc.html /usr/share/novnc/index.html
+ && ln -sf vnc_auto.html /usr/share/novnc/index.html
 
 # MegaBasterd2 app package (C++/Qt rewrite, no Java). Zip is downloaded per arch,
 # verified against the pinned SHA-256, and the ELF machine type is checked so a
