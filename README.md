@@ -24,7 +24,7 @@ services:
     environment:
       - TZ=Europe/Berlin
       # Optional: set explicit passwords instead of the generated files in /config
-      # - WEB_PASSWORD=...      (KasmVNC web login, user "mb2", min 16 chars)
+      # - VNC_PASSWORD=...      (VNC session password shown in the noVNC login, >= 8 chars, only first 8 used)
       # - KEYRING_PASSWORD=...  (gnome-keyring unlock for saved account credentials)
       # Optional: match the container user to host uid/gid so volume files keep ownership
       # - USER_ID=1000
@@ -34,11 +34,11 @@ services:
       - ./output:/output
 ```
 
-Run with: `docker compose up`. Then open `http://<host>:5800/` and log in as user **mb2** with the web password (`WEB_PASSWORD`, or the generated `/config/web_password` inside the volume). Downloads default to `/output`.
+Run with: `docker compose up`. Then open `http://<host>:5800/` — the noVNC page loads directly (no browser auth popup) and asks for the VNC password in-page (`VNC_PASSWORD`, or the generated `/config/vnc_password` inside the volume). Downloads default to `/output`.
 
 ## Volumes
 
-- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy), `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings), plus generated `web_password` / `keyring_password` if the env vars are not set.
+- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy), `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings), plus generated `vnc_password` / `keyring_password` if the env vars are not set.
 - `/output` — default download destination.
 
 ## Migrating from the legacy Java MegaBasterd (8.x)
