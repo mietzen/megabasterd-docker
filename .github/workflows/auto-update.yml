@@ -17,14 +17,29 @@ jobs:
       release: ${{ steps.new-release.outputs.release }}
       version: ${{ steps.new-release.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
       - id: new-release
         run: |
-          # MegaBasterd2 releases use plain X.Y.Z tags (the legacy Java line is v8.x)
-          MEGABASTERD2_VERSION=$(curl -s "https://api.github.com/repos/tonikelope/megabasterd/releases?per_page=30" \
-            | jq -r '[.[] | select(.tag_name | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))][0].tag_name')
+          # MegaBasterd2 releases use plain X.Y.Z tags (the legacy Java line is v8.x).
+          # Trigger on a new version OR on changed asset digests: upstream replaces
+          # release assets in place on hotfixes, which a version-only check misses.
+          RELEASES=$(curl -fsS -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/tonikelope/megabasterd/releases?per_page=30")
+          LATEST=$(jq -r '[.[] | select(.tag_name | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))][0] // empty' <<< "$RELEASES")
+          if [ -z "$LATEST" ] || [ "$LATEST" = "null" ]; then
+            echo "no MB2 release found"
+            echo "release=FALSE" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          MEGABASTERD2_VERSION=$(jq -r '.tag_name' <<< "$LATEST")
+          UP_X64=$(jq -r '.assets[] | select(.name | endswith("Linux-x64.zip")) | .digest // empty' <<< "$LATEST" | sed 's/^sha256://')
+          UP_ARM64=$(jq -r '.assets[] | select(.name | endswith("Linux-arm64.zip")) | .digest // empty' <<< "$LATEST" | sed 's/^sha256://')
           MEGABASTERD_DOCKER_VERSION=$(sed -n 's/^ARG MB2_VERSION=\([.0-9]*\)/\1/p' Dockerfile)
-          echo "latest upstream MB2: ${MEGABASTERD2_VERSION}, current image: ${MEGABASTERD_DOCKER_VERSION}"
-          if [ -n "${MEGABASTERD2_VERSION}" ] && [ "${MEGABASTERD2_VERSION}" != "${MEGABASTERD_DOCKER_VERSION}" ]; then
+          PIN_X64=$(sed -n 's/^ARG MB2_SHA256_AMD64=\([0-9a-f]*\)/\1/p' Dockerfile)
+          PIN_ARM64=$(sed -n 's/^ARG MB2_SHA256_ARM64=\([0-9a-f]*\)/\1/p' Dockerfile)
+          echo "latest upstream MB2: ${MEGABASTERD2_VERSION} (x64=${UP_X64:0:12}… arm64=${UP_ARM64:0:12}…), current image: ${MEGABASTERD_DOCKER_VERSION} (x64=${PIN_X64:0:12}… arm64=${PIN_ARM64:0:12}…)"
+          if [ -n "$MEGABASTERD2_VERSION" ] && { [ "${MEGABASTERD2_VERSION}" != "${MEGABASTERD_DOCKER_VERSION}" ] \
+              || [ "$UP_X64" != "$PIN_X64" ] || [ "$UP_ARM64" != "$PIN_ARM64" ]; }; then
             echo "release=TRUE" >> $GITHUB_OUTPUT
             echo "version=${MEGABASTERD2_VERSION}" >> $GITHUB_OUTPUT
           else
