@@ -11,7 +11,7 @@ ENV APP_ICON="https://raw.githubusercontent.com/tonikelope/megabasterd/master/sr
 
 # Qt/GL runtime deps for the MB2 binary (the glibc ubuntu base runs it natively;
 # the alpine variant cannot - gcompat lacks __libc_single_threaded)
-RUN add-pkg --no-cache \
+RUN add-pkg \
     sqlite \
     libgl1 libopengl0 libegl1 libxkbcommon0 libxkbcommon-x11-0 \
     libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
