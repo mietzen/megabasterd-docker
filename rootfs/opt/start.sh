@@ -13,4 +13,4 @@ fi
 mkdir -p /config /output
 chown mb2:mb2 /config /output
 
-exec setpriv --reuid=mb2 --regid=mb2 --init-groups env HOME=/config /opt/run.sh
+exec setpriv --reuid=mb2 --regid=mb2 --init-groups env HOME=/config dbus-run-session -- /opt/run.sh
