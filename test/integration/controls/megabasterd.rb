@@ -13,3 +13,9 @@ end
 describe command('wget -q -O /dev/null http://localhost:5800/') do
   its('exit_status') { should eq 0 }
 end
+# Guard against silently headless GUIs: every bundled Qt plugin must resolve
+# all its shared libraries (on arm64 libqxcb.so needs libSM/libICE, without
+# them Qt falls back to the offscreen plugin while the process still runs)
+describe command('for f in /opt/app/plugins/platforms/*.so /opt/app/plugins/xcbglintegrations/*.so; do ldd "$f" 2>/dev/null | grep "not found" && echo "$f"; done; true') do
+  its('stdout') { should eq '' }
+end

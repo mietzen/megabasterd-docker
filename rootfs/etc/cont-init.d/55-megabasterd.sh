@@ -41,8 +41,10 @@ if [ ! -e "$marker" ]; then
             else
                 echo "WARNING: settings export failed: $(cat /tmp/mb2-export-err)" >&2
             fi
-            if [ -s "$outdir/accounts.txt" ] || [ -s "$outdir/links.txt" ]; then
-                echo "NOTE: accounts stored with a master password (AES-only, empty password column) are NOT exported; re-add them manually." >&2
+            if [ -s "$outdir/accounts.txt" ]; then
+                echo "Exported $(wc -l < "$outdir/accounts.txt") account(s) with plaintext passwords."
+            else
+                echo "NOTE: no accounts with a plaintext password were exported (all empty or AES-only via master password); re-add them manually in MB2." >&2
             fi
             cat > "$outdir/README.txt" <<'EOF'
 Exported from the legacy Java MegaBasterd sqlite db (left untouched).

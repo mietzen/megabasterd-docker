@@ -28,9 +28,12 @@ jobs:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
         run: |
           VERSION="${{ steps.get-version.outputs.version }}"
+          # A same-version re-pin (upstream replaced assets in place) must still
+          # trigger a rebuild+push: delete the existing release/tag so that
+          # re-creating it fires a fresh `release: published` event.
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $VERSION already exists, skipping"
-            exit 0
+            echo "Release $VERSION exists (same-version re-pin), deleting to re-trigger publish"
+            gh release delete "$VERSION" --repo "$GITHUB_REPOSITORY" --yes
           fi
           gh release create "$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
