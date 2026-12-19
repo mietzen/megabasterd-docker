@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test: container starts, KasmVNC web UI answers on 5800, MB2 process runs.
+# Smoke test: container starts, noVNC web UI answers on 5800, MB2 process runs.
 set -xe
 
 IMAGE="${DOCKER_USER}/megabasterd:${VERSION}-${ARCH}-${BUILD_NR}"
@@ -7,14 +7,12 @@ IMAGE="${DOCKER_USER}/megabasterd:${VERSION}-${ARCH}-${BUILD_NR}"
 docker run -d --rm \
     --name megabasterd \
     --platform "${PLATFORM}" \
-    -e WEB_PASSWORD=0123456789abcdef \
-    -e KEYRING_PASSWORD=0123456789abcdef0123456789abcdef \
     -v megabasterd-test-config:/config \
     -v megabasterd-test-output:/output \
     "${IMAGE}"
 
 # Wait for the app to come up
-sleep 15
+sleep 20
 
 echo "== web UI answers on 5800 =="
 docker exec megabasterd wget -q -O /dev/null http://localhost:5800/

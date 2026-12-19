@@ -1,6 +1,6 @@
 # Containerized MegaBasterd2
 
-A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java). Same UX as the old `jlesage/baseimage-gui` image: **Xvnc + noVNC via websockify on port 5800, no login** — open the URL and the desktop is there. Runs on `ubuntu:24.04` (not alpine/jlesage) because the MB2 binary is a glibc build and does not run on musl (gcompat lacks `__libc_single_threaded`).
+A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java) — on [jlesage/docker-baseimage-gui](https://github.com/jlesage/docker-baseimage-gui) `ubuntu-26.04` (glibc; the alpine variant cannot run the glibc-built MB2 binary). Same UX as the old image: full noVNC web UI with sidebar on port 5800, no login.
 
 This repo has active CI/CD, updates are fully automatically build, tested, merged and released as mutli arch image.
 
@@ -23,8 +23,6 @@ services:
       - 5800:5800
     environment:
       - TZ=Europe/Berlin
-      # Optional: set explicit passwords instead of the generated files in /config
-      # - KEYRING_PASSWORD=...  (gnome-keyring unlock for saved account credentials)
       # Optional: match the container user to host uid/gid so volume files keep ownership
       # - USER_ID=1000
       # - GROUP_ID=1000
@@ -33,11 +31,11 @@ services:
       - ./output:/output
 ```
 
-Run with: `docker compose up`. Then open `http://<host>:5800/` — no login, the noVNC desktop loads directly (only reachable via internal DNS + caddy on the LAN). Downloads default to `/output`.
+Run with: `docker compose up`. Then open `http://<host>:5800/` — the full noVNC UI with sidebar loads directly, no login (only reachable via internal DNS + caddy on the LAN). The desktop appears in the browser. Downloads default to `/output` (set in MB2 Settings).
 
 ## Volumes
 
-- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy), `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings), plus the generated `keyring_password` if `KEYRING_PASSWORD` is not set.
+- `/config` — the whole MB2 profile: `~/.local/share/MegaBasterd/MegaBasterd 2/` (sqlite: accounts, transfers, smartproxy) and `~/.config/MegaBasterd/MegaBasterd 2.conf` (settings).
 - `/output` — default download destination.
 
 ## Migrating from the legacy Java MegaBasterd (8.x)

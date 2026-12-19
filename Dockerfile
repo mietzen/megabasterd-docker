@@ -6,32 +6,20 @@ ARG MB2_VERSION=1.0.20
 # Refreshed automatically by .github/workflows/auto-update.yml.
 ARG MB2_SHA256_AMD64=36af793bcf2af90e333da441be219e8b66b55a5186f15ac6314f16d1d7044707
 ARG MB2_SHA256_ARM64=11f6c3b3a2052c15522f57b5955fd0395b698b21291fd267dfb43f9fd4a6b97b
-# noVNC web client (the deb package is missing package.json and breaks module
-# loading; use the pinned upstream source tarball instead)
-ARG NOVNC_VERSION=1.7.0
-ARG NOVNC_SHA256=b1003a11b6e6e8d8f7f5e5586daae7f8ca651d8aee0aa155ff9ac841c48f52c6
 
-# Classic Xvnc + noVNC + websockify stack (same UX as the old jlesage/baseimage-gui
-# image: open the URL, desktop appears, no login) on glibc Ubuntu, because the
-# MB2 binary is a glibc build and does not run on alpine/musl (gcompat lacks
-# __libc_single_threaded).
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      tigervnc-standalone-server websockify openbox \
-      libgl1 libopengl0 libegl1 libxkbcommon0 libxkbcommon-x11-0 \
-      libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
-      libgtk-3-0t64 libglib2.0-bin libsecret-1-0 libsqlite3-0 dbus-x11 gnome-keyring \
-      fonts-dejavu-core tzdata ca-certificates curl wget unzip openssl sqlite3 procps x11-utils \
- && rm -rf /var/lib/apt/lists/*
+ENV APP_ICON="https://raw.githubusercontent.com/tonikelope/megabasterd/master/src/main/resources/images/pica_roja_big.png"
 
-# noVNC web client, pinned; vnc_lite.html auto-connects on load - serve it at /
-# like the old jlesage image did
-RUN curl -fsSL -o /tmp/novnc.tar.gz \
-      "https://github.com/novnc/noVNC/archive/refs/tags/v${NOVNC_VERSION}.tar.gz" \
- && echo "$NOVNC_SHA256  /tmp/novnc.tar.gz" | sha256sum -c - \
- && mkdir -p /usr/share/novnc \
- && tar xzf /tmp/novnc.tar.gz -C /usr/share/novnc --strip-components=1 \
- && rm /tmp/novnc.tar.gz \
- && ln -sf vnc_lite.html /usr/share/novnc/index.html
+# Qt/GL runtime deps for the MB2 binary (the glibc ubuntu base runs it natively;
+# the alpine variant cannot - gcompat lacks __libc_single_threaded)
+RUN add-pkg --no-cache \
+    sqlite \
+    libgl1 libopengl0 libegl1 libxkbcommon0 libxkbcommon-x11-0 \
+    libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
+    libgtk-3-0t64 libglib2.0-0 libsecret-1-0 \
+    dbus-x11 gnome-keyring \
+    fonts-dejavu-core unzip curl ca-certificates
+
+RUN install_app_icon.sh ${APP_ICON}
 
 # MegaBasterd2 app package (C++/Qt rewrite, no Java). Zip is downloaded per arch,
 # verified against the pinned SHA-256, and the ELF machine type is checked so a
@@ -51,26 +39,18 @@ RUN case "$TARGETARCH" in \
 
 COPY rootfs/ /
 
-RUN useradd -m -s /bin/bash mb2 \
- && mkdir -p /config /output /tmp/.X11-unix \
- && chmod 1777 /tmp/.X11-unix \
- && chmod 0755 /opt/start.sh /opt/run.sh /opt/migrate-legacy.sh
+RUN set-cont-env APP_NAME MegaBasterd2 && \
+    set-cont-env DOCKER_IMAGE_VERSION ${MB2_VERSION} && \
+    set-cont-env APP_VERSION ${MB2_VERSION} && \
+    set-cont-env QT_QUICK_BACKEND software && \
+    set-cont-env LANG C.UTF-8
 
-ENV APP_NAME="MegaBasterd2" \
-    APP_VERSION="${MB2_VERSION}" \
-    TZ=UTC \
-    DISPLAY=:1 \
-    QT_QUICK_BACKEND=software \
-    LANG=C.UTF-8
-
-VOLUME ["/config", "/output"]
+VOLUME ["/output", "/config"]
 
 EXPOSE 5800
 
 LABEL \
-      org.opencontainers.image.title="MegaBasterd2" \
-      org.opencontainers.image.description="Docker container for MegaBasterd2 (C++/Qt) with Xvnc+noVNC web access" \
-      org.opencontainers.image.version="${MB2_VERSION}" \
-      org.opencontainers.image.licenses="GPL-3.0-or-later"
-
-ENTRYPOINT ["/opt/start.sh"]
+      org.label-schema.name="MegaBasterd2" \
+      org.label-schema.description="Docker container for MegaBasterd2 (C++/Qt)" \
+      org.label-schema.version="${MB2_VERSION}" \
+      org.label-schema.schema-version="1.0"
