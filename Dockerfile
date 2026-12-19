@@ -17,7 +17,9 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
       libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-render-util0 \
       libgtk-3-0t64 libglib2.0-bin libsecret-1-0 libsqlite3-0 dbus-x11 gnome-keyring \
       fonts-dejavu-core tzdata ca-certificates curl wget unzip openssl sqlite3 procps x11-utils \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ # noVNC's main page is vnc.html; serve it at / like the old jlesage image did
+ && ln -sf vnc.html /usr/share/novnc/index.html
 
 # MegaBasterd2 app package (C++/Qt rewrite, no Java). Zip is downloaded per arch,
 # verified against the pinned SHA-256, and the ELF machine type is checked so a
