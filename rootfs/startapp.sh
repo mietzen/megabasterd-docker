@@ -12,24 +12,33 @@
 kr_pw_file=/config/.keyring-password
 kr_dir="${XDG_DATA_HOME:-$HOME/.local/share}/keyrings"
 kr_pw=""
-if [ -r /run/secrets/keyring_password ] && [ -s /run/secrets/keyring_password ]; then
+if [ -e /run/secrets/keyring_password ] && [ ! -r /run/secrets/keyring_password ]; then
+    echo "WARNING: /run/secrets/keyring_password exists but is not readable; ignoring it" >&2
+elif [ -r /run/secrets/keyring_password ] && [ -s /run/secrets/keyring_password ]; then
     kr_pw=$(cat /run/secrets/keyring_password)
 elif [ -r /run/secrets/keyring_password ]; then
-    echo "WARNING: /run/secrets/keyring_password exists but is empty; ignoring it" >&2
+    echo "WARNING: /run/secrets/keyring_password is empty; ignoring it" >&2
 fi
 if [ -z "$kr_pw" ] && [ -s "$kr_pw_file" ]; then
     kr_pw=$(cat "$kr_pw_file")
+elif [ -z "$kr_pw" ] && [ -e "$kr_pw_file" ]; then
+    echo "WARNING: $kr_pw_file exists but is empty; treating as missing" >&2
 fi
 if [ -z "$kr_pw" ]; then
     if [ -e "$kr_dir/login.keyring" ]; then
         # Never invent a password that cannot unlock an existing keyring.
-        echo "WARNING: keyring exists at $kr_dir/login.keyring but no password source (/run/secrets/keyring_password or $kr_pw_file); credential store stays locked. Restore the matching password file, or delete login.keyring/user.keystore and re-enter accounts in MegaDoctor." >&2
+        echo "WARNING: keyring exists at $kr_dir/login.keyring but no usable password source (/run/secrets/keyring_password or $kr_pw_file); credential store stays locked. Restore the matching password file, or delete login.keyring/user.keystore and re-enter accounts in MegaDoctor." >&2
     else
         kr_pw=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
-        # atomic write, private mode; subshell so umask does not leak into the app
-        ( umask 077 && printf '%s' "$kr_pw" > "$kr_pw_file.tmp" && chmod 600 "$kr_pw_file.tmp" && mv -f "$kr_pw_file.tmp" "$kr_pw_file" ) \
-            || echo "WARNING: could not persist keyring password to $kr_pw_file" >&2
-        echo "generated new keyring password at $kr_pw_file" >&2
+        # atomic, exclusive, private write; subshell so umask/set -C do not leak into the app
+        kr_tmp="$kr_pw_file.tmp.$$"
+        if ( set -C; umask 077; printf '%s' "$kr_pw" > "$kr_tmp" ) && chmod 600 "$kr_tmp" && mv -f "$kr_tmp" "$kr_pw_file"; then
+            echo "generated new keyring password at $kr_pw_file" >&2
+        else
+            echo "WARNING: could not persist keyring password to $kr_pw_file (disk full?); credential store may not survive restart" >&2
+            rm -f "$kr_tmp"
+        fi
+        unset kr_tmp
     fi
 fi
 if [ -n "$kr_pw" ]; then
@@ -39,18 +48,22 @@ fi
 gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
 unset kr_pw
 
-# Verify the default collection actually exists and is unlocked (dbus-send is in
-# the image via dbus-x11); --unlock's exit code alone proves nothing.
-kr_alias=$(dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default 2>/dev/null | sed -n 's/.*object path "\(.*\)".*/\1/p')
-if [ -z "$kr_alias" ] || [ "$kr_alias" = "/" ]; then
-    echo "WARNING: no default keyring collection (empty keyring password?); MB2 credential store will NOT work" >&2
-else
-    kr_locked=$(dbus-send --session --print-reply --dest=org.freedesktop.secrets "$kr_alias" org.freedesktop.DBus.Properties.Get string:org.freedesktop.Secret.Collection string:Locked 2>/dev/null | sed -n 's/.*boolean \([a-z]*\).*/\1/p')
-    if [ "$kr_locked" != "false" ]; then
-        echo "WARNING: default keyring collection $kr_alias is locked (wrong keyring password?); MB2 credential store will NOT work. See recovery note in README." >&2
+# Verify the default collection actually exists and is unlocked; --unlock's exit
+# code alone proves nothing (it is 0 even for wrong/empty passwords).
+if command -v dbus-send >/dev/null 2>&1; then
+    kr_alias=$(dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default 2>/dev/null | sed -n 's/.*object path "\(.*\)".*/\1/p')
+    if [ -z "$kr_alias" ] || [ "$kr_alias" = "/" ]; then
+        echo "WARNING: no default keyring collection (keyring not created, or empty password used); MB2 credential store will NOT work" >&2
+    else
+        kr_locked=$(dbus-send --session --print-reply --dest=org.freedesktop.secrets "$kr_alias" org.freedesktop.DBus.Properties.Get string:org.freedesktop.Secret.Collection string:Locked 2>/dev/null | sed -n 's/.*boolean \([a-z]*\).*/\1/p')
+        if [ "$kr_locked" != "false" ]; then
+            echo "WARNING: default keyring collection $kr_alias is locked (wrong keyring password in /run/secrets/keyring_password or $kr_pw_file?); MB2 credential store will NOT work. See recovery note in README." >&2
+        fi
     fi
+    unset kr_alias kr_locked
+else
+    echo "WARNING: dbus-send not available; could not verify keyring state" >&2
 fi
-unset kr_alias kr_locked
 
 # Clear stale locks from a previous container instance (otherwise the app
 # exits immediately); upstream's own docker setup does the same.

@@ -15,10 +15,10 @@ end
 describe file('/config/xdg/data/keyrings/login.keyring') do
   it { should exist }
 end
-describe command('runuser -u app -- sh -c \'export DBUS_SESSION_BUS_ADDRESS=$(tr "\\0" "\\n" < /proc/$(pgrep -f /opt/app/bin/megabasterd2 | head -1)/environ | grep ^DBUS_SESSION_BUS_ADDRESS= | cut -d= -f2-); dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default\'') do
+describe command('runuser -u app -- sh -c \'export DBUS_SESSION_BUS_ADDRESS=$(tr "\\0" "\\n" < /proc/$(pgrep -x megabasterd2 | head -1)/environ | grep ^DBUS_SESSION_BUS_ADDRESS= | cut -d= -f2-); alias=$(dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default | sed -n "s/.*object path \\"\(.*\\)\\".*/\\1/p"); echo "alias=$alias"; dbus-send --session --print-reply --dest=org.freedesktop.secrets "$alias" org.freedesktop.DBus.Properties.Get string:org.freedesktop.Secret.Collection string:Locked\'') do
   its('exit_status') { should eq 0 }
-  its('stdout') { should match %r{/org/freedesktop/secrets/collection/} }
-  its('stdout') { should_not match %r{object path "/"} }
+  its('stdout') { should match %r{alias=/org/freedesktop/secrets/collection/} }
+  its('stdout') { should match /boolean false/ }
 end
 describe command('wget -q -O /dev/null http://localhost:5800/') do
   its('exit_status') { should eq 0 }
