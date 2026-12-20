@@ -26,19 +26,23 @@ if [ ! -e "$marker" ]; then
             outdir=/config/megabasterd2-import
             mkdir -p "$outdir"
             chmod 700 "$outdir"
+            failed=0
             if sqlite3 "$olddb" "SELECT email || '#' || password FROM mega_accounts WHERE password IS NOT NULL AND password <> '';" > "$outdir/accounts.txt" 2>/tmp/mb2-export-err; then
                 :
             else
+                failed=1
                 echo "WARNING: accounts export failed: $(cat /tmp/mb2-export-err)" >&2
             fi
             if sqlite3 "$olddb" "SELECT url FROM downloads WHERE url IS NOT NULL AND url <> '';" > "$outdir/links.txt" 2>/tmp/mb2-export-err; then
                 :
             else
+                failed=1
                 echo "WARNING: links export failed: $(cat /tmp/mb2-export-err)" >&2
             fi
             if sqlite3 "$olddb" "SELECT key || '=' || value FROM settings;" > "$outdir/old-settings.txt" 2>/tmp/mb2-export-err; then
                 :
             else
+                failed=1
                 echo "WARNING: settings export failed: $(cat /tmp/mb2-export-err)" >&2
             fi
             if [ -s "$outdir/accounts.txt" ]; then
@@ -59,8 +63,14 @@ Delete this folder once the import is done.
 EOF
             chmod 600 "$outdir"/*
             take-ownership --not-recursive "$outdir"
-            touch "$marker"
-            echo "Legacy MegaBasterd data exported to $outdir (accounts.txt, links.txt, old-settings.txt)"
+            if [ "$failed" -eq 0 ]; then
+                touch "$marker"
+                echo "Legacy MegaBasterd data exported to $outdir (accounts.txt, links.txt, old-settings.txt)"
+            else
+                # Do NOT spend the one-shot marker on a failed export: the next
+                # start retries automatically (delete $marker to force a re-run).
+                echo "WARNING: export had failures; $marker not set, will retry on next start" >&2
+            fi
         fi
     fi
 fi

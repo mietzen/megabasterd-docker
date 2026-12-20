@@ -29,11 +29,12 @@ jobs:
         run: |
           VERSION="${{ steps.get-version.outputs.version }}"
           # A same-version re-pin (upstream replaced assets in place) must still
-          # trigger a rebuild+push: delete the existing release/tag so that
-          # re-creating it fires a fresh `release: published` event.
+          # trigger a rebuild+push: delete the existing release AND its tag so
+          # that re-creating it fires a fresh `release: published` event pointing
+          # at current main (otherwise the old tag commit with stale pins is built).
           if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $VERSION exists (same-version re-pin), deleting to re-trigger publish"
-            gh release delete "$VERSION" --repo "$GITHUB_REPOSITORY" --yes
+            echo "Release $VERSION exists (same-version re-pin), deleting release+tag to re-trigger publish"
+            gh release delete "$VERSION" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
           fi
           gh release create "$VERSION" \
             --repo "$GITHUB_REPOSITORY" \

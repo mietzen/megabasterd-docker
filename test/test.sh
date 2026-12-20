@@ -15,7 +15,9 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Setup"
-docker run -d --rm \
+# no --rm: if the app crashes, the container must stay around so the failure
+# path below can dump its logs (trap cleanup removes it either way)
+docker run -d \
     --name megabasterd \
     --platform "${PLATFORM}" \
     -v megabasterd-test-config:/config \
