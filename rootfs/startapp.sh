@@ -16,11 +16,13 @@ if [ -e /run/secrets/keyring_password ] && [ ! -r /run/secrets/keyring_password 
     echo "WARNING: /run/secrets/keyring_password exists but is not readable; ignoring it" >&2
 elif [ -r /run/secrets/keyring_password ] && [ -s /run/secrets/keyring_password ]; then
     kr_pw=$(cat /run/secrets/keyring_password)
+    [ -n "$kr_pw" ] || echo "WARNING: /run/secrets/keyring_password is whitespace-only; ignoring it" >&2
 elif [ -r /run/secrets/keyring_password ]; then
     echo "WARNING: /run/secrets/keyring_password is empty; ignoring it" >&2
 fi
 if [ -z "$kr_pw" ] && [ -s "$kr_pw_file" ]; then
     kr_pw=$(cat "$kr_pw_file")
+    [ -n "$kr_pw" ] || echo "WARNING: $kr_pw_file is whitespace-only; treating as missing" >&2
 elif [ -z "$kr_pw" ] && [ -e "$kr_pw_file" ]; then
     echo "WARNING: $kr_pw_file exists but is empty; treating as missing" >&2
 fi
