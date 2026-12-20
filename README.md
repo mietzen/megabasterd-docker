@@ -40,7 +40,7 @@ Run with: `docker compose up`, then open `http://<host>:5800/`. Downloads defaul
 
 ## Credential store (GNOME Keyring)
 
-MB2 stores saved account passwords via libsecret/GNOME Keyring. The image unlocks the login keyring on start with a password taken from, in order: `/run/secrets/keyring_password` (mount a docker secret to set it explicitly), or `/config/.keyring-password` — generated randomly on first start (mode 0600) and persisted in the `/config` volume. Anyone who can read `/config` can read that file, so protect `/config` and its backups accordingly. If the keyring cannot be unlocked (e.g. password source changed), a warning is logged and the app still starts.
+MB2 stores saved account passwords via libsecret/GNOME Keyring. The image unlocks the login keyring (`/config/xdg/data/keyrings/login.keyring`) on start with a password taken from, in order: `/run/secrets/keyring_password` (mount a docker secret; must be non-empty — an empty secret is ignored with a warning), or `/config/.keyring-password` — generated randomly on first start (mode 0600) and persisted in the `/config` volume. If the keyring cannot be unlocked (e.g. the password source changed), a WARNING is logged and the app still starts. **A `/config` backup is equivalent to the stored MEGA account passwords** (keyring + unlock password) — protect `/config` and its backups, and always back up/restore dotfiles: `.keyring-password` and `xdg/data/keyrings/` must come from the same snapshot. Recovery after a password-source change: restore the matching password file, or delete `login.keyring`/`user.keystore` and re-enter accounts in MegaDoctor.
 
 ## Migrating from the legacy Java MegaBasterd (8.x)
 

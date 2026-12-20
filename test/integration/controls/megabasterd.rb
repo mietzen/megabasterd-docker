@@ -10,6 +10,16 @@ end
 describe file('/opt/app/bin/megabasterd2') do
   it { should be_executable }
 end
+# Keyring must be initialized and unlocked (issue #86); the session bus is only
+# reachable as the app user, so run the check via runuser with the cont-env.
+describe file('/config/xdg/data/keyrings/login.keyring') do
+  it { should exist }
+end
+describe command('runuser -u app -- sh -c ". /etc/cont-env.d/* 2>/dev/null; dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.ReadAlias string:default"') do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match %r{/org/freedesktop/secrets/collection/} }
+  its('stdout') { should_not match %r{object path "/"} }
+end
 describe command('wget -q -O /dev/null http://localhost:5800/') do
   its('exit_status') { should eq 0 }
 end
