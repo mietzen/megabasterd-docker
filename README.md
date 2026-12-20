@@ -38,6 +38,10 @@ Run with: `docker compose up`, then open `http://<host>:5800/`. Downloads defaul
 - `/config` — the whole MB2 profile (XDG dirs are redirected: `/config/xdg/data/MegaBasterd/MegaBasterd 2/` for data, `/config/xdg/config/MegaBasterd/MegaBasterd 2.conf` for settings). Back up all of `/config`.
 - `/output` — default download destination.
 
+## Credential store (GNOME Keyring)
+
+MB2 stores saved account passwords via libsecret/GNOME Keyring. The image unlocks the login keyring on start with a password taken from, in order: `/run/secrets/keyring_password` (mount a docker secret to set it explicitly), or `/config/.keyring-password` — generated randomly on first start (mode 0600) and persisted in the `/config` volume. Anyone who can read `/config` can read that file, so protect `/config` and its backups accordingly. If the keyring cannot be unlocked (e.g. password source changed), a warning is logged and the app still starts.
+
 ## Migrating from the legacy Java MegaBasterd (8.x)
 
 MB2 cannot read the old `megabasterd.db` sqlite file directly. On first start, if an old profile (`/config/MegaBasterd/.megabasterd*/megabasterd.db`) is found and no MB2 profile exists yet, the container exports to `/config/megabasterd2-import/`:

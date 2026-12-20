@@ -1,8 +1,31 @@
 #!/bin/sh
 
-# Unlock/create an empty-password login keyring so MB2's libsecret credential
-# store works headless (best effort; printf, not echo -n: dash's echo has no -n)
-printf '' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1 || true
+# Unlock/create the login keyring so MB2's libsecret credential store works
+# headless (issue #86: piping an EMPTY password leaves the keyring
+# uninitialized - gnome-keyring treats zero-length input as "no password",
+# and MegaDoctor then fails with "Could not save the accounts").
+# Password source, in order:
+#   1. /run/secrets/keyring_password (operator-supplied docker secret)
+#   2. /config/.keyring-password (generated on first start, 0600, persisted
+#      in the /config volume so it survives restarts/recreation/upgrades)
+kr_pw_file=/config/.keyring-password
+if [ -r /run/secrets/keyring_password ]; then
+    kr_pw=$(cat /run/secrets/keyring_password)
+elif [ -s "$kr_pw_file" ]; then
+    kr_pw=$(cat "$kr_pw_file")
+else
+    umask 077
+    kr_pw=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+    printf '%s' "$kr_pw" > "$kr_pw_file"
+    echo "generated new keyring password at $kr_pw_file" >&2
+fi
+if printf '%s' "$kr_pw" | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; then
+    :
+else
+    echo "WARNING: could not unlock/create the login keyring (wrong password in $kr_pw_file or /run/secrets/keyring_password?); credential store may not work" >&2
+fi
+gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
+unset kr_pw
 
 # Clear stale locks from a previous container instance (otherwise the app
 # exits immediately); upstream's own docker setup does the same.
