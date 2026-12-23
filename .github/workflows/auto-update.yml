@@ -19,12 +19,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: new-release
+        env:
+          # Authenticated on purpose: unauthenticated api.github.com calls are rate
+          # limited per egress IP (60/h) and hosted runners share those, which is what
+          # failed the 2026-12-23 run with "curl: (22) ... 403".
+          GH_TOKEN: ${{ github.token }}
         run: |
           # MegaBasterd2 releases use plain X.Y.Z tags (the legacy Java line is v8.x).
           # Trigger on a new version OR on changed asset digests: upstream replaces
           # release assets in place on hotfixes, which a version-only check misses.
-          RELEASES=$(curl -fsS -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/tonikelope/megabasterd/releases?per_page=30")
+          RELEASES=""
+          for attempt in 1 2 3; do
+            # gh prints the API error body on stdout, so reset on every failure and
+            # decide on the exit status rather than on the captured text.
+            if RELEASES=$(gh api "repos/tonikelope/megabasterd/releases?per_page=30"); then
+              break
+            fi
+            RELEASES=""
+            echo "release lookup failed (attempt ${attempt}/3), retrying in 15s" >&2
+            sleep 15
+          done
+          if [ -z "$RELEASES" ]; then
+            echo "could not read the upstream release list" >&2
+            exit 1
+          fi
           LATEST=$(jq -r '[.[] | select(.tag_name | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))][0] // empty' <<< "$RELEASES")
           if [ -z "$LATEST" ] || [ "$LATEST" = "null" ]; then
             echo "no MB2 release found"
@@ -86,7 +104,17 @@ jobs:
           git config --global user.name '${{ steps.app-token.outputs.app-slug }}[bot]'
           git config --global user.email '${{ steps.get-user-id.outputs.user-id }}+${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com'
           git checkout -B auto-update
+          # A re-run for a version that is already pinned has nothing to commit.
+          if git diff --quiet; then
+            echo "Dockerfile already pins ${NEW_VERSION}; nothing to do"
+            exit 0
+          fi
           git commit -am "Updated MegaBasterd2 to: ${NEW_VERSION}"
           git push -u origin auto-update --force
-          PR_URL=$(gh pr create -f -l "automated pr" -l "update")
+          # Reuse the open PR for this branch: a PR from a previous run that has not
+          # been merged yet made "gh pr create" fail with "already exists" (2026-12-20).
+          PR_URL=$(gh pr list --head auto-update --state open --json url --jq '.[0].url // empty')
+          if [ -z "$PR_URL" ]; then
+            PR_URL=$(gh pr create -f -l "automated pr" -l "update")
+          fi
           gh pr merge --squash --auto "$PR_URL"
