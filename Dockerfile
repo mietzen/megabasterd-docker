@@ -1,4 +1,4 @@
-FROM jlesage/baseimage-gui:ubuntu-24.04-v4.15.3
+FROM jlesage/baseimage-gui:ubuntu-24.04-v4.15.4
 # ubuntu-24.04 (not 26.04): upstream's own MB2 docker image targets 24.04 and the
 # MB2 binary links against its system sonames (libicu74, libsodium23, ...),
 # which 26.04 no longer ships.
