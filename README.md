@@ -2,7 +2,7 @@
 
 A containerized [MegaBasterd2](https://github.com/tonikelope/megabasterd) — the C++/Qt rewrite (no Java) — on [jlesage/docker-baseimage-gui](https://github.com/jlesage/docker-baseimage-gui) `ubuntu-24.04`. Same UX as the old image: noVNC web UI on port 5800, no login.
 
-This repo has active CI/CD, updates are fully automatically build, tested, merged and released as mutli arch image.
+This repo has active CI/CD, updates are fully automatically build, tested, merged and released as multi arch image.
 
 Supported archichectures:
 - amd64
