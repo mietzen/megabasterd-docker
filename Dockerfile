@@ -4,11 +4,11 @@ FROM jlesage/baseimage-gui:ubuntu-24.04-v4.15.4
 # which 26.04 no longer ships.
 
 ARG TARGETARCH
-ARG MB2_VERSION=1.0.38
+ARG MB2_VERSION=1.0.39
 # SHA-256 of the MegaBasterd2 release zips, pinned per arch.
 # Refreshed automatically by .github/workflows/auto-update.yml.
-ARG MB2_SHA256_AMD64=7a311d8862be7de3443b1b3caa3c26612be2a8c46e87497c9149ad1518180072
-ARG MB2_SHA256_ARM64=f9d4e02a92f82a3a3e7ba90b41a3ea70da29e1c6ed7343e333a96bbd4eb7a509
+ARG MB2_SHA256_AMD64=c46e1633192f248208bfddb5ce2b393aa927a2b87ecf646719faf604f5990e9e
+ARG MB2_SHA256_ARM64=66caeb488d2a4f9b4259349d4b81f1bb459def282bdb01bb88eca31d7c1795f0
 
 ENV APP_ICON="https://raw.githubusercontent.com/tonikelope/megabasterd/master/src/ui/assets/about/mbasterd_logo_nuevo.png"
 
